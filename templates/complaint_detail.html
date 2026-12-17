@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Complaint #{{ complaint.id }} – CleanCity{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{{ url_for('complaints.index') }}">&larr; Back to Live Map</a>
+</div>
+
+<section class="card detail-header">
+  <div class="detail-title-row">
+    <div>
+      <span class="mono-tag">REPORT #{{ complaint.id }}</span>
+      <h1>{{ complaint.title }}</h1>
+      <p class="subtitle">
+        Reported by <strong>{{ complaint.author.name }}</strong> on
+        {{ complaint.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+      </p>
+    </div>
+    <span class="badge badge-{{ complaint.status|lower }} badge-lg">{{ complaint.status }}</span>
+  </div>
+
+  <div class="status-steps" aria-label="Cleanup progress">
+    <span class="step step-done">1. Reported</span>
+    <span class="step-arrow">&rarr;</span>
+    <span class="step {% if complaint.status in ['Assigned', 'Cleaned'] %}step-done{% endif %}">
+      2. Assigned{% if complaint.team %} ({{ complaint.team.name }}){% endif %}
+    </span>
+    <span class="step-arrow">&rarr;</span>
+    <span class="step {% if complaint.status == 'Cleaned' %}step-done{% endif %}">
+      3. Cleaned{% if complaint.resolved_at %} ({{ complaint.resolved_at.strftime('%d %b %Y') }}){% endif %}
+    </span>
+  </div>
+
+  <p class="detail-desc">{{ complaint.description }}</p>
+  <span class="mono-tag">GPS: {{ complaint.latitude }}, {{ complaint.longitude }}</span>
+</section>
+
+<div class="two-col-grid">
+  <section class="card">
+    {% if complaint.after_photo %}
+      <div class="my-top" style="margin-bottom: 0.75rem;">
+        <h2 style="margin: 0; font-size: 1.12rem;">Before &amp; After Proof Slider</h2>
+        <span class="mono-tag">Drag handle to compare</span>
+      </div>
+
+      <div id="ba-compare" class="ba-slider-wrap">
+        <img
+          src="{{ url_for('complaints.uploaded_file', filename=complaint.before_photo) }}"
+          alt="Before cleanup photo"
+          class="ba-img"
+        />
+        <div class="ba-after-layer">
+          <img
+            src="{{ url_for('complaints.uploaded_file', filename=complaint.after_photo) }}"
+            alt="After cleanup proof photo"
+            class="ba-img"
+          />
+        </div>
+        <span class="ba-pill ba-pill-left">Before</span>
+        <span class="ba-pill ba-pill-right">After (Cleaned)</span>
+        <div class="ba-divider"></div>
+        <div class="ba-handle" aria-hidden="true">&harr;</div>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value="50"
+          class="ba-range"
+          aria-label="Compare before and after cleanup photos"
+        />
+      </div>
+    {% else %}
+      <h2 style="margin-top: 0; font-size: 1.12rem;">Evidence Photos</h2>
+      <div class="photos-compare">
+        <figure class="photo-box">
+          <figcaption>Before (Reported)</figcaption>
+          <img
+            src="{{ url_for('complaints.uploaded_file', filename=complaint.before_photo) }}"
+            alt="Before photo"
+          />
+        </figure>
+
+        <figure class="photo-box">
+          <figcaption>After (Proof of Cleanup)</figcaption>
+          <div class="pending-proof">
+            Awaiting cleanup proof photo from collection team
+          </div>
+        </figure>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top: 0; font-size: 1.12rem;">Exact Pin Location</h2>
+    <div id="detail-map" class="map-canvas map-detail" aria-label="Complaint pin map"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  initDetailMap(
+    "detail-map",
+    {{ complaint.latitude }},
+    {{ complaint.longitude }},
+    {{ complaint.status | tojson }},
+    {{ complaint.title | tojson }}
+  );
+  initBeforeAfterSlider("ba-compare");
+</script>
+{% endblock %}

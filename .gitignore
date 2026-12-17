@@ -1,0 +1,17 @@
+# Python virtual environment & bytecode
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local SQLite database
+cleancity.db
+instance/
+
+# Uploaded photos (keep folder tracked via .gitkeep; sample images auto-generate on first run)
+uploads/*
+!uploads/.gitkeep
+
+# macOS & editor files
+.DS_Store
+.vscode/

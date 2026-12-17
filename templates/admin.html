@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard – CleanCity{% endblock %}
+
+{% block content %}
+<section class="hero-bar">
+  <div>
+    <h1>Admin Dispatch Dashboard</h1>
+    <p class="subtitle">Filter complaints, assign collection teams, and verify cleanup photos.</p>
+  </div>
+</section>
+
+<section class="card admin-toolbar">
+  <div class="filter-pills" role="group" aria-label="Admin status filters">
+    {% for status_name in ["All", "Reported", "Assigned", "Cleaned"] %}
+      <a
+        href="{{ url_for('admin.dashboard', status=status_name) }}"
+        class="pill {% if active_status == status_name %}pill-active{% endif %}"
+      >
+        {{ status_name }} ({{ counts[status_name] }})
+      </a>
+    {% endfor %}
+  </div>
+
+  <details class="team-drawer">
+    <summary class="btn btn-outline btn-sm">+ Add Collection Team</summary>
+    <form method="POST" action="{{ url_for('admin.create_team') }}" class="team-form">
+      <input type="text" name="name" required placeholder="Team name (e.g., South Zone Crew)" />
+      <input type="text" name="area" required placeholder="Coverage area" />
+      <button type="submit" class="btn btn-primary btn-sm">Save Team</button>
+    </form>
+  </details>
+</section>
+
+{% if complaints %}
+  <div class="admin-list">
+    {% for c in complaints %}
+      <article class="card admin-row">
+        <div class="admin-photos">
+          <img
+            src="{{ url_for('complaints.uploaded_file', filename=c.before_photo) }}"
+            alt="Before photo #{{ c.id }}"
+            class="admin-thumb"
+          />
+          {% if c.after_photo %}
+            <img
+              src="{{ url_for('complaints.uploaded_file', filename=c.after_photo) }}"
+              alt="After photo #{{ c.id }}"
+              class="admin-thumb admin-thumb-after"
+              title="After cleanup proof"
+            />
+          {% endif %}
+        </div>
+
+        <div class="admin-main">
+          <div class="my-top">
+            <h3>
+              <a href="{{ url_for('complaints.complaint_detail', complaint_id=c.id) }}">
+                #{{ c.id }} &ndash; {{ c.title }}
+              </a>
+            </h3>
+            <span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span>
+          </div>
+          <p class="card-desc">{{ c.description }}</p>
+          <div class="card-meta">
+            <span>Citizen: <strong>{{ c.author.name }}</strong></span>
+            <span>Coords: {{ c.latitude }}, {{ c.longitude }}</span>
+            <span>Created: {{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            {% if c.team %}
+              <span>Team: <strong>{{ c.team.name }}</strong></span>
+            {% endif %}
+          </div>
+
+          <div class="admin-actions">
+            {% if c.status != "Cleaned" %}
+              <form method="POST" action="{{ url_for('admin.assign_team', complaint_id=c.id) }}" class="inline-action-form">
+                <label for="team-{{ c.id }}" class="sr-only">Assign team</label>
+                <select id="team-{{ c.id }}" name="team_id" required>
+                  <option value="">Select team...</option>
+                  {% for team in teams %}
+                    <option value="{{ team.id }}" {% if c.team_id == team.id %}selected{% endif %}>
+                      {{ team.name }} ({{ team.area }})
+                    </option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">
+                  {% if c.team_id %}Reassign{% else %}Assign Team{% endif %}
+                </button>
+              </form>
+
+              <form
+                method="POST"
+                action="{{ url_for('admin.mark_cleaned', complaint_id=c.id) }}"
+                enctype="multipart/form-data"
+                class="inline-action-form"
+              >
+                <label for="after-{{ c.id }}" class="file-label-sm">After proof:</label>
+                <input
+                  type="file"
+                  id="after-{{ c.id }}"
+                  name="after_photo"
+                  accept=".png,.jpg,.jpeg,.gif,.webp,image/*"
+                  required
+                  {% if not c.team_id %}disabled title="Assign a team first"{% endif %}
+                />
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-sm"
+                  {% if not c.team_id %}disabled title="Assign a team first"{% endif %}
+                >
+                  Mark Cleaned
+                </button>
+              </form>
+            {% else %}
+              <span class="cleaned-note">
+                Resolved on {{ c.resolved_at.strftime('%Y-%m-%d %H:%M') if c.resolved_at else 'N/A' }}
+                by {{ c.team.name if c.team else 'Assigned Team' }}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <p>No complaints found under <strong>{{ active_status }}</strong>.</p>
+  </div>
+{% endif %}
+{% endblock %}

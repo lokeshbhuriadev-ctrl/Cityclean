@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}My Complaints – CleanCity{% endblock %}
+
+{% block content %}
+<section class="hero-bar">
+  <div>
+    <h1>My Complaints</h1>
+    <p class="subtitle">Track every garbage report you have submitted.</p>
+  </div>
+  <a href="{{ url_for('complaints.report') }}" class="btn btn-primary">+ New Report</a>
+</section>
+
+{% if complaints %}
+  <div class="my-list">
+    {% for c in complaints %}
+      <article class="card my-item">
+        <img
+          src="{{ url_for('complaints.uploaded_file', filename=c.before_photo) }}"
+          alt="Before photo for {{ c.title }}"
+          class="my-thumb"
+        />
+        <div class="my-info">
+          <div class="my-top">
+            <h3>
+              <a href="{{ url_for('complaints.complaint_detail', complaint_id=c.id) }}">
+                #{{ c.id }} &ndash; {{ c.title }}
+              </a>
+            </h3>
+            <span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span>
+          </div>
+          <p class="card-desc">{{ c.description }}</p>
+
+          <div class="status-steps" aria-label="Progress">
+            <span class="step step-done">1. Reported</span>
+            <span class="step-arrow">&rarr;</span>
+            <span class="step {% if c.status in ['Assigned', 'Cleaned'] %}step-done{% endif %}">
+              2. Assigned{% if c.team %} ({{ c.team.name }}){% endif %}
+            </span>
+            <span class="step-arrow">&rarr;</span>
+            <span class="step {% if c.status == 'Cleaned' %}step-done{% endif %}">
+              3. Cleaned
+            </span>
+          </div>
+
+          <div class="card-meta">
+            <span>Reported: {{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            {% if c.resolved_at %}
+              <span>Cleaned: {{ c.resolved_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if c.after_photo %}
+          <div class="my-after">
+            <span class="after-label">After Proof</span>
+            <img
+              src="{{ url_for('complaints.uploaded_file', filename=c.after_photo) }}"
+              alt="After cleanup photo for {{ c.title }}"
+              class="my-thumb"
+            />
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <p>You haven't submitted any complaints yet.</p>
+    <a href="{{ url_for('complaints.report') }}" class="btn btn-primary">Submit Your First Report</a>
+  </div>
+{% endif %}
+{% endblock %}

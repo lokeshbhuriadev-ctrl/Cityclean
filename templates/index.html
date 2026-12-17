@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}CleanCity – Live Civic Cleanliness Map{% endblock %}
+
+{% block content %}
+{% set pct_cleaned = ((stats.cleaned / stats.total) * 100) | round(0, 'floor') | int if stats.total else 0 %}
+
+<section class="hero-editorial">
+  <div>
+    <div class="eyebrow">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>Live Civic Transparency</span>
+    </div>
+    <h1>City Cleanliness Tracker</h1>
+    <p class="subtitle">
+      Spot road garbage, pin it on the map, and verify cleanup with Before &amp; After photo proof.
+    </p>
+  </div>
+
+  <div class="hero-actions">
+    <div class="resolution-meter" aria-label="Cleanup completion rate">
+      <div class="meter-top">
+        <span>Cleanup Rate</span>
+        <span>{{ pct_cleaned }}% Resolved</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" style="width: {{ pct_cleaned }}%"></div>
+      </div>
+    </div>
+    <a href="{{ url_for('complaints.report') }}" class="btn btn-primary">+ Report Garbage</a>
+  </div>
+</section>
+
+<section class="stats-grid" aria-label="Complaint telemetry">
+  <div class="stat-card">
+    <div>
+      <span class="stat-label">Total Reports</span>
+      <strong class="stat-value">{{ stats.total }}</strong>
+    </div>
+    <span class="stat-dot stat-dot-total" aria-hidden="true"></span>
+  </div>
+  <div class="stat-card">
+    <div>
+      <span class="stat-label">Reported</span>
+      <strong class="stat-value">{{ stats.reported }}</strong>
+    </div>
+    <span class="stat-dot stat-dot-reported" aria-hidden="true"></span>
+  </div>
+  <div class="stat-card">
+    <div>
+      <span class="stat-label">Assigned</span>
+      <strong class="stat-value">{{ stats.assigned }}</strong>
+    </div>
+    <span class="stat-dot stat-dot-assigned" aria-hidden="true"></span>
+  </div>
+  <div class="stat-card">
+    <div>
+      <span class="stat-label">Cleaned</span>
+      <strong class="stat-value">{{ stats.cleaned }}</strong>
+    </div>
+    <span class="stat-dot stat-dot-cleaned" aria-hidden="true"></span>
+  </div>
+</section>
+
+<section class="civic-workspace" aria-label="Map and live reports workspace">
+  <div class="card map-panel">
+    <div class="map-floating-bar">
+      <div class="filter-pills" role="group" aria-label="Filter complaints by status">
+        {% for status_name in ["All", "Reported", "Assigned", "Cleaned"] %}
+          <a
+            href="{{ url_for('complaints.index', status=status_name) }}"
+            class="pill {% if active_status == status_name %}pill-active{% endif %}"
+          >
+            {{ status_name }}
+          </a>
+        {% endfor %}
+      </div>
+      <div class="map-legend">
+        <span><i class="dot dot-reported"></i> Reported</span>
+        <span><i class="dot dot-assigned"></i> Assigned</span>
+        <span><i class="dot dot-cleaned"></i> Cleaned</span>
+      </div>
+    </div>
+
+    <div id="complaints-map" class="map-canvas" aria-label="Interactive complaint map"></div>
+  </div>
+
+  <aside class="card feed-panel" aria-label="Live complaint feed">
+    <div class="feed-header">
+      <h2>Live Feed ({{ complaints|length }})</h2>
+      <span class="mono-tag">Click card to locate</span>
+    </div>
+
+    {% if complaints %}
+      <div class="feed-list">
+        {% for c in complaints %}
+          <article class="feed-item" data-complaint-id="{{ c.id }}">
+            <img
+              src="{{ url_for('complaints.uploaded_file', filename=c.before_photo) }}"
+              alt="Photo for {{ c.title }}"
+              class="feed-thumb"
+            />
+            <div class="feed-content">
+              <div class="feed-top">
+                <h3 class="feed-title">
+                  <a href="{{ url_for('complaints.complaint_detail', complaint_id=c.id) }}">{{ c.title }}</a>
+                </h3>
+                <span class="badge badge-{{ c.status|lower }}">{{ c.status }}</span>
+              </div>
+              <p class="feed-desc">{{ c.description }}</p>
+              <div class="feed-meta">
+                <span>
+                  {% if c.team %}
+                    Team: <strong>{{ c.team.name }}</strong>
+                  {% else %}
+                    By {{ c.author.name }}
+                  {% endif %}
+                </span>
+                <span>{{ c.created_at.strftime('%d %b') }} &middot; <a href="{{ url_for('complaints.complaint_detail', complaint_id=c.id) }}">Details</a></span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No complaints match the <strong>{{ active_status }}</strong> filter yet.</p>
+      </div>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const INITIAL_COMPLAINTS = {{ map_complaints | tojson }};
+  initOverviewMap("complaints-map", INITIAL_COMPLAINTS);
+</script>
+{% endblock %}

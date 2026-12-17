@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Report Garbage – CleanCity{% endblock %}
+
+{% block content %}
+<section class="hero-bar">
+  <div>
+    <div class="eyebrow">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>Citizen Reporting Studio</span>
+    </div>
+    <h1>Report Road Garbage</h1>
+    <p class="subtitle">Upload clear photo evidence and pin the exact spot on the map or with GPS.</p>
+  </div>
+</section>
+
+<div class="two-col-grid">
+  <section class="card form-card">
+    <form method="POST" enctype="multipart/form-data" class="stack-form">
+      <div class="form-group">
+        <label for="title">1. Issue Title *</label>
+        <input
+          type="text"
+          id="title"
+          name="title"
+          maxlength="150"
+          required
+          placeholder="e.g., Overflowing bin near bus stop"
+          value="{{ form.get('title', '') }}"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="description">2. Location &amp; Waste Details *</label>
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          required
+          placeholder="Describe the type of waste and nearby landmark..."
+        >{{ form.get('description', '') }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="before_photo">3. Before Photo * (PNG, JPG, WEBP, GIF &le; 5 MB)</label>
+        <div class="upload-dropzone">
+          <input
+            type="file"
+            id="before_photo"
+            name="before_photo"
+            accept=".png,.jpg,.jpeg,.gif,.webp,image/*"
+            required
+          />
+          <img id="photo-preview" class="photo-preview hidden" alt="Selected photo preview" />
+        </div>
+      </div>
+
+      <div class="coords-row">
+        <div class="form-group">
+          <label for="latitude">Latitude *</label>
+          <input
+            type="text"
+            id="latitude"
+            name="latitude"
+            required
+            readonly
+            placeholder="Click map or GPS"
+            value="{{ form.get('latitude', '') }}"
+          />
+        </div>
+        <div class="form-group">
+          <label for="longitude">Longitude *</label>
+          <input
+            type="text"
+            id="longitude"
+            name="longitude"
+            required
+            readonly
+            placeholder="Click map or GPS"
+            value="{{ form.get('longitude', '') }}"
+          />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" id="gps-btn" class="btn btn-outline">Use My GPS Location</button>
+        <button type="submit" class="btn btn-primary">Submit Report</button>
+      </div>
+      <p id="location-status" class="helper-text">Click anywhere on the map to drop your location pin.</p>
+    </form>
+  </section>
+
+  <section class="card map-picker-card">
+    <div class="my-top" style="margin-bottom: 0.75rem;">
+      <h2 style="margin: 0; font-size: 1.08rem;">4. Pin Exact Spot</h2>
+      <span class="mono-tag">Click map to place pin</span>
+    </div>
+    <div id="picker-map" class="map-canvas map-picker" aria-label="Complaint location picker map"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  initLocationPicker("picker-map", "latitude", "longitude", "gps-btn", "location-status");
+  initPhotoPreview("before_photo", "photo-preview");
+</script>
+{% endblock %}
