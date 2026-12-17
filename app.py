@@ -16,14 +16,21 @@ def create_app(test_config=None):
     """Create and configure the CleanCity Flask application."""
     app = Flask(__name__)
 
+    # Vercel's deployment directory (/var/task) is read-only; only /tmp is writable.
+    is_vercel = bool(os.environ.get("VERCEL"))
+    writable_root = "/tmp/cleancity" if is_vercel else BASE_DIR
+    os.makedirs(writable_root, exist_ok=True)
+
+    database_url = os.environ.get("DATABASE_URL")
+    if database_url and database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-cleancity-secret-change-in-prod"),
-        SQLALCHEMY_DATABASE_URI=os.environ.get(
-            "DATABASE_URL",
-            f"sqlite:///{os.path.join(BASE_DIR, 'cleancity.db')}",
-        ),
+        SQLALCHEMY_DATABASE_URI=database_url
+        or f"sqlite:///{os.path.join(writable_root, 'cleancity.db')}",
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        UPLOAD_FOLDER=os.path.join(BASE_DIR, "uploads"),
+        UPLOAD_FOLDER=os.path.join(writable_root, "uploads"),
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,  # 5 MB upload cap
     )
 
